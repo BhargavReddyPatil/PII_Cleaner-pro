@@ -1,0 +1,31 @@
+{
+  "job_id": "292481d4-3e8d-4fed-98f3-c2a14ff0ca76",
+  "filename": "data.csv",
+  "created_at": 1756718640.0263813,
+  "scan_options": {
+    "types": [
+      "EMAIL",
+      "PAN",
+      "PHONE",
+      "AADHAAR",
+      "CREDIT_CARD"
+    ],
+    "method": "mask",
+    "csv": {
+      "hasHeader": true,
+      "columnsToScan": null
+    }
+  },
+  "total_matches": 4558,
+  "tp_by_type": {
+    "PAN": 1000,
+    "CREDIT_CARD": 1000,
+    "EMAIL": 1000,
+    "AADHAAR": 892,
+    "PHONE": 438
+  },
+  "fp_by_type": {
+    "AADHAAR": 108,
+    "PHONE": 120
+  }
+}

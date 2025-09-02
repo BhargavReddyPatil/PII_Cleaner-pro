@@ -1,0 +1,26 @@
+{
+  "job_id": "6e6d8bb8-b532-4135-8f1c-3f5881df07c2",
+  "filename": "data.csv",
+  "created_at": 1756786242.926494,
+  "scan_options": {
+    "types": [
+      "EMAIL",
+      "PAN",
+      "PHONE"
+    ],
+    "method": "mask",
+    "csv": {
+      "hasHeader": true,
+      "columnsToScan": null
+    }
+  },
+  "total_matches": 2558,
+  "tp_by_type": {
+    "PAN": 1000,
+    "EMAIL": 1000,
+    "PHONE": 438
+  },
+  "fp_by_type": {
+    "PHONE": 120
+  }
+}

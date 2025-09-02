@@ -1,0 +1,365 @@
+openapi: 3.0.3
+info:
+  title: PII Cleaner API
+  description: Privacy tool for detecting and de-identifying Indian PII data
+  version: 1.0.0
+  contact:
+    name: PII Cleaner Team
+    email: support@piicleaner.dev
+
+servers:
+  - url: http://localhost:8000
+    description: Development server
+
+paths:
+  /api/scan:
+    post:
+      summary: Upload and scan file for PII
+      description: Process uploaded file and return scan results
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: CSV or TXT file to scan
+                options:
+                  $ref: '#/components/schemas/ScanOptions'
+              required:
+                - file
+                - options
+      responses:
+        '200':
+          description: Scan completed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScanResult'
+              example:
+                job_id: "123e4567-e89b-12d3-a456-426614174000"
+                status: "completed"
+                summary:
+                  total_matches: 42
+                  pii_types_found: ["email", "aadhaar", "pan"]
+                  confidence_breakdown:
+                    high: 35
+                    medium: 7
+                    low: 0
+                download_urls:
+                  deid_file: "/download/123e4567-e89b-12d3-a456-426614174000"
+                  report: "/download-report/123e4567-e89b-12d3-a456-426614174000"
+        '400':
+          description: Invalid file or request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/status/{jobId}:
+    get:
+      summary: Get job processing status
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Job status retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobStatus'
+              example:
+                job_id: "123e4567-e89b-12d3-a456-426614174000"
+                status: "completed"
+                progress: 100
+                created_at: "2025-08-29T10:30:00Z"
+                completed_at: "2025-08-29T10:30:02Z"
+        '404':
+          description: Job not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/result/{jobId}:
+    get:
+      summary: Get detailed scan results
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Detailed results retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DetailedResult'
+              example:
+                job_id: "123e4567-e89b-12d3-a456-426614174000"
+                summary:
+                  total_matches: 42
+                  file_size: 1024000
+                  processing_time_ms: 2500
+                matches:
+                  - pii_type: "email"
+                    original_value: "john@company.com"
+                    deid_value: "user@company.com"
+                    confidence: 0.9
+                    line_number: 5
+                    column_start: 12
+        '404':
+          description: Job not found
+
+  /download/{jobId}:
+    get:
+      summary: Download de-identified file
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: File download
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: File not found
+
+  /download-report/{jobId}:
+    get:
+      summary: Download JSON audit report
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Report download
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DetailedResult'
+        '404':
+          description: Report not found
+
+  /api/save-edits/{jobId}:
+    post:
+      summary: Save user edits to PII matches
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EditRequest'
+      responses:
+        '200':
+          description: Edits saved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  updated_matches:
+                    type: integer
+
+components:
+  schemas:
+    ScanOptions:
+      type: object
+      properties:
+        deid_method:
+          type: string
+          enum: [mask, pseudonymize, domain-only]
+          default: mask
+        confidence_threshold:
+          type: number
+          minimum: 0
+          maximum: 1
+          default: 0.7
+        pii_types:
+          type: array
+          items:
+            type: string
+            enum: [aadhaar, pan, credit_card, email, phone]
+          default: [aadhaar, pan, credit_card, email, phone]
+      required:
+        - deid_method
+
+    ScanResult:
+      type: object
+      properties:
+        job_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [pending, processing, completed, failed]
+        summary:
+          $ref: '#/components/schemas/ScanSummary'
+        download_urls:
+          type: object
+          properties:
+            deid_file:
+              type: string
+            report:
+              type: string
+      required:
+        - job_id
+        - status
+
+    ScanSummary:
+      type: object
+      properties:
+        total_matches:
+          type: integer
+        pii_types_found:
+          type: array
+          items:
+            type: string
+        confidence_breakdown:
+          type: object
+          properties:
+            high:
+              type: integer
+            medium:
+              type: integer
+            low:
+              type: integer
+
+    JobStatus:
+      type: object
+      properties:
+        job_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [pending, processing, completed, failed]
+        progress:
+          type: integer
+          minimum: 0
+          maximum: 100
+        created_at:
+          type: string
+          format: date-time
+        completed_at:
+          type: string
+          format: date-time
+          nullable: true
+        error_message:
+          type: string
+          nullable: true
+
+    DetailedResult:
+      type: object
+      properties:
+        job_id:
+          type: string
+          format: uuid
+        summary:
+          allOf:
+            - $ref: '#/components/schemas/ScanSummary'
+            - type: object
+              properties:
+                file_size:
+                  type: integer
+                processing_time_ms:
+                  type: integer
+        matches:
+          type: array
+          items:
+            $ref: '#/components/schemas/PiiMatch'
+        deid_method:
+          type: string
+        confidence_threshold:
+          type: number
+
+    PiiMatch:
+      type: object
+      properties:
+        pii_type:
+          type: string
+          enum: [aadhaar, pan, credit_card, email, phone]
+        original_value:
+          type: string
+        deid_value:
+          type: string
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+        line_number:
+          type: integer
+        column_start:
+          type: integer
+        column_end:
+          type: integer
+      required:
+        - pii_type
+        - confidence
+        - line_number
+
+    EditRequest:
+      type: object
+      properties:
+        edits:
+          type: array
+          items:
+            type: object
+            properties:
+              match_id:
+                type: string
+                format: uuid
+              action:
+                type: string
+                enum: [accept, reject, modify]
+              new_deid_value:
+                type: string
+                nullable: true
+
+    ErrorResponse:
+      type: object
+      properties:
+        detail:
+          type: string
+        code:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+      required:
+        - detail
