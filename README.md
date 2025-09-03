@@ -320,7 +320,7 @@ export HMAC_SECRET=$(openssl rand -hex 32)
 export DATABASE_URL="postgresql://user:pass@localhost:5432/pii_cleaner"
 
 # Start the backend server
-python main.py
+python start_server.py
 ```
 
 #### Frontend Setup
@@ -424,19 +424,18 @@ PII Cleaner/
 │   │   │   └── test_verhoeff.py # Verhoeff algorithm tests
 │   │   ├── detectors.py    # PII detection logic
 │   │   └── main.py         # FastAPI application
-│   ├── Dockerfile          # Container configuration
+│   ├
 │   └── requirements.txt    # Python dependencies
 ├── frontend/
 │   ├── src/
-│   │   ├── App.tsx         # Main React component
-│   │   ├── main.tsx        # Entry point
+│   │   ├── App.jsx         # Main React component
+│   │   ├── main.jsx        # Entry point
 │   │   └── index.css       # Tailwind CSS
 │   ├── package.json        # Node dependencies
-│   └── vite.config.ts      # Vite configuration
+│   └── vite.config.js      # Vite configuration
 ├── sample-data/
 │   ├── users.csv           # Sample CSV with PII
 │   └── logs.txt           # Sample log file
-├── docker-compose.yml      # Local dev environment
 ├── e2e_smoke_test.sh       # E2E tests (Bash)
 ├── e2e_smoke_test.ps1      # E2E tests (PowerShell)
 ├── SECURITY.md            # Security documentation
@@ -511,35 +510,6 @@ The project includes a comprehensive CI/CD pipeline with:
 - **API connection failed**: Ensure backend is running on port 8000
 - **Build failures**: Clear node_modules and reinstall dependencies
 
-### Docker Issues
-- **Container startup failed**: Check environment variables and ports
-- **Database connection timeout**: Ensure PostgreSQL container is healthy
-- **File permission errors**: Verify volume mounts and user permissions
-
-## Production Deployment
-
-### Docker Production Deployment
-```bash
-# Set production environment variables
-export HMAC_SECRET=$(openssl rand -hex 32)
-export DATABASE_URL="postgresql://user:pass@prod-db:5432/pii_cleaner"
-
-# Deploy with Docker Compose
-docker-compose -f docker-compose.prod.yml up -d
-
-# Monitor logs
-docker-compose logs -f backend
-```
-
-### Manual Production Setup
-For production deployment without Docker:
-- PostgreSQL database with proper user permissions
-- Reverse proxy (nginx) for HTTPS termination
-- Process manager (PM2/systemd) for backend service
-- Static file serving for frontend build
-- Proper secrets management and environment variables
-
-## Production Deployment (Docker)
 
 ### Quick Start
 ```bash
@@ -567,7 +537,6 @@ WORKERS=4
 ### Architecture
 - **Nginx**: Reverse proxy serving React SPA and proxying API calls
 - **FastAPI Backend**: Multi-worker Uvicorn with proper CORS and health checks
-- **PostgreSQL**: Metadata storage with persistent volumes
 - **File Storage**: Local uploads with configurable retention
 
 ### Retention Cleanup
